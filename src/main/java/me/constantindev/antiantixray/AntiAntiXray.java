@@ -23,8 +23,6 @@ public class AntiAntiXray implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
-        Logger.info("Loading and initializing AAX...");
-
     }
 }
 
