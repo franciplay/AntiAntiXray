@@ -25,13 +25,10 @@ public class NetworkHandlerMixin {
             }
         }
         if (msg.toLowerCase().startsWith("@aax")) {
-            assert Minecraft.getInstance().player != null;
-            Minecraft.getInstance().player.sendSystemMessage(Component.literal("New prefix is :"));
+            if (Minecraft.getInstance().player != null) {
+                Minecraft.getInstance().player.sendSystemMessage(Component.literal("New prefix is :"));
+            }
             ci.cancel();
         }
     }
 }
-
-
-
-

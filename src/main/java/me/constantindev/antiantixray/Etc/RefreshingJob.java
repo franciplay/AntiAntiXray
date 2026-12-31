@@ -3,24 +3,19 @@ package me.constantindev.antiantixray.Etc;
 import me.constantindev.antiantixray.GUI.ProgressBar;
 
 public class RefreshingJob {
-    public ProgressBar progress;
-    public Runner refresher;
-    public Thread runner;
+    public final ProgressBar progress;
+    public final Runner refresher;
 
-    public RefreshingJob(Runner refresher, ProgressBar pbar) {
+    public RefreshingJob(Runner refresher) {
         this.refresher = refresher;
-        this.progress = pbar;
-        this.runner = new Thread(refresher);
-        this.runner.start();
+        this.progress = refresher.getProgressBar();
+    }
 
+    public void tick() {
+        refresher.tick();
     }
 
     public void cancel() {
-        refresher.isRunning = false;
-        this.progress.done = true;
+        refresher.finish();
     }
 }
-
-
-
-

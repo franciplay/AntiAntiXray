@@ -2,21 +2,22 @@ package me.constantindev.antiantixray.GUI;
 
 import me.constantindev.antiantixray.Etc.Config;
 import me.constantindev.antiantixray.Etc.ConfigHelper;
-import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.gui.components.Button;
-import net.minecraft.network.chat.Component;
+import me.constantindev.antiantixray.Etc.ScanMode;
 import net.minecraft.client.Minecraft;
-import com.mojang.blaze3d.vertex.PoseStack;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.Component;
 
 import java.io.IOException;
 
 public class ConfigScreen extends Screen {
-    
+
     private Button radiusBtn;
+    private Button modeBtn;
+    private Button smartReachBtn;
+    private Button speedBtn;
     private Button autoBtn;
     private Button autoIntervalBtn;
-    private Button scanAllBtn;
-    private Button delayBtn;
 
     public ConfigScreen() {
         super(Component.literal("AntiAntiXray Configuration"));
@@ -33,26 +34,51 @@ public class ConfigScreen extends Screen {
                 updateButtons();
                 saveConfig();
             }
-        }).bounds(cx - 105, cy - 80, 100, 20).build());
+        }).bounds(cx - 105, cy - 95, 65, 20).build());
 
-        this.radiusBtn = this.addRenderableWidget(Button.builder(Component.literal("Radius: " + Config.rad), b -> {})
-            .bounds(cx + 5, cy - 80, 100, 20).build());
+        this.radiusBtn = this.addRenderableWidget(Button.builder(Component.literal(""), b -> {})
+                .bounds(cx - 35, cy - 95, 70, 20).build());
         this.radiusBtn.active = false;
 
         this.addRenderableWidget(Button.builder(Component.literal("Radius +"), b -> {
-            if (Config.rad < 64) {
+            if (Config.rad < 32) {
                 Config.rad++;
                 updateButtons();
                 saveConfig();
             }
-        }).bounds(cx + 115, cy - 80, 100, 20).build());
+        }).bounds(cx + 40, cy - 95, 65, 20).build());
 
+        this.modeBtn = this.addRenderableWidget(Button.builder(Component.literal(""), b -> {
+            Config.scanMode = Config.scanMode.next();
+            Config.scanAll = (Config.scanMode == ScanMode.ALL);
+            updateButtons();
+            saveConfig();
+        }).bounds(cx - 105, cy - 68, 210, 20).build());
+
+        this.smartReachBtn = this.addRenderableWidget(Button.builder(Component.literal(""), b -> {
+            Config.smartReach = !Config.smartReach;
+            updateButtons();
+            saveConfig();
+        }).bounds(cx - 105, cy - 41, 210, 20).build());
+
+        this.speedBtn = this.addRenderableWidget(Button.builder(Component.literal(""), b -> {
+            Config.packetsPerTick = switch (Config.packetsPerTick) {
+                case 1 -> 2;
+                case 2 -> 4;
+                case 4 -> 8;
+                case 8 -> 16;
+                case 16 -> 32;
+                default -> 1;
+            };
+            updateButtons();
+            saveConfig();
+        }).bounds(cx - 105, cy - 14, 210, 20).build());
 
         this.autoBtn = this.addRenderableWidget(Button.builder(Component.literal(""), b -> {
             Config.auto = !Config.auto;
             updateButtons();
             saveConfig();
-        }).bounds(cx - 100, cy - 50, 200, 20).build());
+        }).bounds(cx - 105, cy + 13, 210, 20).build());
 
         this.addRenderableWidget(Button.builder(Component.literal("Interval -"), b -> {
             if (Config.autoInterval > 1) {
@@ -60,10 +86,10 @@ public class ConfigScreen extends Screen {
                 updateButtons();
                 saveConfig();
             }
-        }).bounds(cx - 105, cy - 20, 100, 20).build());
+        }).bounds(cx - 105, cy + 40, 65, 20).build());
 
-        this.autoIntervalBtn = this.addRenderableWidget(Button.builder(Component.literal("Interval: " + Config.autoInterval + "s"), b -> {})
-            .bounds(cx + 5, cy - 20, 100, 20).build());
+        this.autoIntervalBtn = this.addRenderableWidget(Button.builder(Component.literal(""), b -> {})
+                .bounds(cx - 35, cy + 40, 70, 20).build());
         this.autoIntervalBtn.active = false;
 
         this.addRenderableWidget(Button.builder(Component.literal("Interval +"), b -> {
@@ -72,43 +98,30 @@ public class ConfigScreen extends Screen {
                 updateButtons();
                 saveConfig();
             }
-        }).bounds(cx + 115, cy - 20, 100, 20).build());
+        }).bounds(cx + 40, cy + 40, 65, 20).build());
 
-
-        this.scanAllBtn = this.addRenderableWidget(Button.builder(Component.literal(""), b -> {
-            Config.scanAll = !Config.scanAll;
-            updateButtons();
-            saveConfig();
-        }).bounds(cx - 100, cy + 10, 200, 20).build());
-
-        this.delayBtn = this.addRenderableWidget(Button.builder(Component.literal(""), b -> {
-            if (Config.delay == 0) Config.delay = 10;
-            else if (Config.delay == 10) Config.delay = 50;
-            else if (Config.delay == 50) Config.delay = 100;
-            else Config.delay = 0;
-            updateButtons();
-            saveConfig();
-        }).bounds(cx - 100, cy + 40, 200, 20).build());
-
-        this.addRenderableWidget(Button.builder(Component.literal("Close"), b -> {
-            Minecraft.getInstance().setScreen(null);
-        }).bounds(cx - 100, cy + 80, 200, 20).build());
+        this.addRenderableWidget(Button.builder(Component.literal("Close"), b ->
+                Minecraft.getInstance().gui.setScreen(null)
+        ).bounds(cx - 105, cy + 72, 210, 20).build());
 
         updateButtons();
     }
 
     private void updateButtons() {
-        this.radiusBtn.setMessage(Component.literal("Radius: " + Config.rad));
+        this.radiusBtn.setMessage(Component.literal("Rad: " + Config.rad));
+        this.modeBtn.setMessage(Component.literal("Mode: " + Config.scanMode.label));
+        this.smartReachBtn.setMessage(Component.literal("Smart Reach (<=5.5b): " + (Config.smartReach ? "ON" : "OFF")));
+        this.speedBtn.setMessage(Component.literal("Speed: " + Config.packetsPerTick + " pkt/tick"));
         this.autoBtn.setMessage(Component.literal("Continuous Scan (Auto): " + (Config.auto ? "ON" : "OFF")));
-        this.autoIntervalBtn.setMessage(Component.literal("Interval: " + Config.autoInterval + "s"));
-        this.scanAllBtn.setMessage(Component.literal("Scan All Blocks (No Filter): " + (Config.scanAll ? "ON" : "OFF")));
-        this.delayBtn.setMessage(Component.literal("Scan Delay: " + Config.delay + "ms"));
+        this.autoIntervalBtn.setMessage(Component.literal("Int: " + Config.autoInterval + "s"));
     }
 
     private void saveConfig() {
         try {
             ConfigHelper.setRadiusToFile(Config.rad);
-            ConfigHelper.setDelayToFile(Config.delay);
+            ConfigHelper.setStringToFile("scanMode.bin", Config.scanMode.name());
+            ConfigHelper.setBooleanToFile("smartReach.bin", Config.smartReach);
+            ConfigHelper.setIntToFile("packetsPerTick.bin", Config.packetsPerTick);
             ConfigHelper.setBooleanToFile("auto.bin", Config.auto);
             ConfigHelper.setIntToFile("autoInterval.bin", Config.autoInterval);
             ConfigHelper.setBooleanToFile("scanall.bin", Config.scanAll);

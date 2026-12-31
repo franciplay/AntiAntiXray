@@ -1,9 +1,7 @@
 package me.constantindev.antiantixray;
 
 import me.constantindev.antiantixray.Etc.*;
-import me.constantindev.antiantixray.GUI.ProgressBar;
 import net.fabricmc.api.ClientModInitializer;
-import net.minecraft.client.Minecraft;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -14,20 +12,17 @@ public class AntiAntiXray implements ClientModInitializer {
     public static KeyBind openMenu = new KeyBind(Config.kcMenu);
     public static List<RefreshingJob> jobs = new ArrayList<>();
 
-    public static void revealNewBlocks(int rad, long delayInMS) {
-        ProgressBar pbar = new ProgressBar(rad);
-        pbar.updateDisplay();
-        RefreshingJob rfj = new RefreshingJob(new Runner(rad, delayInMS, pbar), pbar);
-        jobs.add(rfj);
+    public static void revealNewBlocks(int rad, boolean useCache) {
+        jobs.forEach(RefreshingJob::cancel);
+        jobs.clear();
+        Runner runner = new Runner(rad, useCache);
+        if (!runner.getProgressBar().done) {
+            jobs.add(new RefreshingJob(runner));
+        }
     }
 
     @Override
     public void onInitializeClient() {
-        Logger.info("Loading and initializing AAX...");
-
+        Logger.info("Loading and initializing AAX 2.0...");
     }
 }
-
-
-
-

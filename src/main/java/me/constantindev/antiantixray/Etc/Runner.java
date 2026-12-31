@@ -1,87 +1,152 @@
 package me.constantindev.antiantixray.Etc;
 
 import me.constantindev.antiantixray.GUI.ProgressBar;
-import net.minecraft.world.level.block.Block;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.multiplayer.ClientPacketListener;
-import net.minecraft.network.protocol.game.ServerboundPlayerActionPacket;
+import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.network.protocol.game.ServerboundPlayerActionPacket;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
 
-public class Runner implements Runnable {
-    boolean isRunning = true;
-    long delay;
-    int rad;
-    ProgressBar pbar;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.Deque;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
-    public Runner(int rad, long delay, ProgressBar pbar) {
-        this.rad = rad;
-        this.delay = delay;
-        this.pbar = pbar;
-    }
+/**
+ * Tick-driven, main-thread block scanner for Paper/Spigot Anti-Xray (Engine Mode 1, 2, and 3).
+ * Replaces the legacy background-thread scanner to stay thread-safe and anti-cheat friendly.
+ */
+public class Runner {
+    private static final double MAX_REACH_SQR = 5.5 * 5.5;
+    private static final long CACHE_TTL_MS = 15_000L;
+    private static final Map<BlockPos, Long> RECENTLY_SCANNED = new ConcurrentHashMap<>();
 
-    @SuppressWarnings("BusyWait")
-    @Override
-    public void run() {
-        ClientPacketListener conn = Minecraft.getInstance().getConnection();
-        if (conn == null) return;
-        assert Minecraft.getInstance().player != null;
-        BlockPos pos = Minecraft.getInstance().player.blockPosition();
+    public boolean isRunning = true;
+    private final Deque<BlockPos> queue = new ArrayDeque<>();
+    private final ProgressBar pbar;
 
+    public Runner(int rad, boolean useCache) {
+        Minecraft mc = Minecraft.getInstance();
+        LocalPlayer player = mc.player;
+        ClientLevel level = mc.level;
 
-        // Blocks that aren't ores but still needs to be checked
-        Block[] checkblocks = Config.checkblocks;
+        List<BlockPos> targets = new ArrayList<>();
+        if (player != null && level != null) {
+            long now = System.currentTimeMillis();
+            if (!useCache) {
+                RECENTLY_SCANNED.clear();
+            } else {
+                RECENTLY_SCANNED.entrySet().removeIf(e -> now - e.getValue() > CACHE_TTL_MS);
+            }
 
-        for (int cx = -rad; cx <= rad; cx++) {
-            for (int cy = -rad; cy <= rad; cy++) {
-                for (int cz = -rad; cz <= rad; cz++) {
-                    if (!isRunning) break;
-                    pbar.progress++;
-                    if (pbar.progress % 100 == 0) {
-                        pbar.updateDisplay(); // Update the toast!
-                    }
-                    BlockPos currblock = new BlockPos(pos.getX() + cx, pos.getY() + cy, pos.getZ() + cz);
+            int effectiveRad = Config.smartReach ? Math.min(rad, 6) : rad;
+            BlockPos center = player.blockPosition();
+            Vec3 eyePos = player.getEyePosition();
+            double maxDistSqr = Config.smartReach ? MAX_REACH_SQR : Double.MAX_VALUE;
 
-                    Block block = Minecraft.getInstance().level.getBlockState(currblock).getBlock();
+            for (int cx = -effectiveRad; cx <= effectiveRad; cx++) {
+                for (int cy = -effectiveRad; cy <= effectiveRad; cy++) {
+                    for (int cz = -effectiveRad; cz <= effectiveRad; cz++) {
+                        BlockPos pos = center.offset(cx, cy, cz);
+                        double distSqr = eyePos.distanceToSqr(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5);
+                        if (distSqr > maxDistSqr) continue;
+                        if (useCache && RECENTLY_SCANNED.containsKey(pos)) continue;
 
-                    boolean good = Config.scanAll; // cool for else man
+                        BlockState state = level.getBlockState(pos);
+                        if (state.isAir() || !state.getFluidState().isEmpty()) continue;
 
-                    // only check if block is a ore or in checkblocks (obsidian for example)
-                    for (Block checkblock : checkblocks) {
-                        if (block.equals(checkblock)) {
-                            //Logger.info(block.toString() + " Is in checkbloks or a ore");
-                            good = true;
-                            break;
+                        if (matchesMode(state.getBlock())) {
+                            targets.add(pos);
                         }
-                    }
-
-                    if (!good) {
-                        continue;
-                    }
-
-
-                    //Logger.info("Checking " + block.toString() + " at " + currblock.toShortString());
-
-
-                    ServerboundPlayerActionPacket packet = new ServerboundPlayerActionPacket(
-                            ServerboundPlayerActionPacket.Action.ABORT_DESTROY_BLOCK,
-                            currblock,
-                            Direction.UP
-                    );
-                    conn.send(packet);
-                    try {
-                        Thread.sleep(delay);
-                    } catch (InterruptedException e) {
-                        //e.printStackTrace();
                     }
                 }
             }
+
+            targets.sort(Comparator.comparingDouble(
+                    pos -> eyePos.distanceToSqr(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5)
+            ));
+            queue.addAll(targets);
         }
+
+        this.pbar = new ProgressBar(queue.size());
+        if (queue.isEmpty()) {
+            this.isRunning = false;
+            this.pbar.done = true;
+        }
+        this.pbar.updateDisplay();
+    }
+
+    public ProgressBar getProgressBar() {
+        return pbar;
+    }
+
+    private static boolean matchesMode(Block block) {
+        if (Config.scanAll || Config.scanMode == ScanMode.ALL) {
+            return true;
+        }
+        if (Config.scanMode == ScanMode.HIDDEN_ORES) {
+            return Config.HIDDEN_ORE_HOSTS.contains(block);
+        }
+        for (Block check : Config.checkblocks) {
+            if (block.equals(check)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Sends up to {@link Config#packetsPerTick} ABORT_DESTROY_BLOCK packets on the client thread.
+     */
+    public void tick() {
+        if (!isRunning) {
+            finish();
+            return;
+        }
+
+        Minecraft mc = Minecraft.getInstance();
+        ClientPacketListener conn = mc.getConnection();
+        if (conn == null || mc.player == null || mc.level == null) {
+            finish();
+            return;
+        }
+
+        long now = System.currentTimeMillis();
+        int sent = 0;
+        int limit = Math.max(1, Config.packetsPerTick);
+
+        while (sent < limit && !queue.isEmpty()) {
+            BlockPos pos = queue.poll();
+            if (pos == null) break;
+
+            conn.send(new ServerboundPlayerActionPacket(
+                    ServerboundPlayerActionPacket.Action.ABORT_DESTROY_BLOCK,
+                    pos,
+                    Direction.UP
+            ));
+            RECENTLY_SCANNED.put(pos, now);
+            pbar.progress++;
+            sent++;
+        }
+
+        if (queue.isEmpty()) {
+            finish();
+        } else {
+            pbar.updateDisplay();
+        }
+    }
+
+    public void finish() {
+        isRunning = false;
         pbar.done = true;
         pbar.updateDisplay();
     }
 }
-
-
-
-

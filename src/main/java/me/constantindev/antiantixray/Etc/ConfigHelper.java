@@ -1,295 +1,127 @@
 package me.constantindev.antiantixray.Etc;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.Minecraft;
 
 import java.io.File;
-import java.io.FileWriter;
 import java.io.IOException;
-import java.util.Scanner;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 
-import static org.lwjgl.glfw.GLFW.GLFW_KEY_G;
-import static org.lwjgl.glfw.GLFW.GLFW_KEY_V;
-
-@SuppressWarnings("ResultOfMethodCallIgnored")
 public class ConfigHelper {
 
-    public static int getScanKBFromFile() throws IOException {
-        int kc = GLFW_KEY_G;
-        File f = new File(Minecraft.getInstance().gameDirectory.getAbsolutePath() + "/.aaxconfig");
-        if (!f.exists()) {
-            f.mkdir();
+    private static File getConfigDir() {
+        File dir = new File(Minecraft.getInstance().gameDirectory, ".aaxconfig");
+        if (dir.exists() && !dir.isDirectory()) {
+            dir.delete();
         }
-        if (!f.isDirectory()) {
-            f.delete();
-            f.mkdir();
+        if (!dir.exists()) {
+            dir.mkdirs();
         }
-        File sf = new File(f.getAbsolutePath() + "/scankb.bin");
-        if (!sf.exists()) {
-            sf.createNewFile();
-            FileWriter fw = new FileWriter(sf);
-            fw.write(kc + "\n");
-            fw.flush();
-            fw.close();
-        }
-        StringBuilder data = new StringBuilder();
-        Scanner s = new Scanner(sf);
-        while (s.hasNext()) {
-            data.append(s.nextLine());
-        }
-        s.close();
-        try {
-            kc = Integer.parseInt(data.toString());
-        } catch (Exception exc) {
-            sf.delete();
-            System.out.println(data);
-        }
-        return kc;
+        return dir;
     }
 
-    public static int getRemoveKBFromFile() throws IOException {
-        int kc = GLFW_KEY_V;
-        File f = new File(Minecraft.getInstance().gameDirectory.getAbsolutePath() + "/.aaxconfig");
-        if (!f.exists()) {
-            f.mkdir();
+    private static String readOrCreate(String filename, String defaultValue) throws IOException {
+        File file = new File(getConfigDir(), filename);
+        if (!file.exists()) {
+            Files.writeString(file.toPath(), defaultValue + "\n", StandardCharsets.UTF_8);
+            return defaultValue;
         }
-        if (!f.isDirectory()) {
-            f.delete();
-            f.mkdir();
-        }
-        File sf = new File(f.getAbsolutePath() + "/rmkb.bin");
-        if (!sf.exists()) {
-            sf.createNewFile();
-            FileWriter fw = new FileWriter(sf);
-            fw.write(kc + "\n");
-            fw.flush();
-            fw.close();
-        }
-        StringBuilder data = new StringBuilder();
-        Scanner s = new Scanner(sf);
-        while (s.hasNext()) {
-            data.append(s.nextLine());
-        }
-        s.close();
-        try {
-            kc = Integer.parseInt(data.toString());
-        } catch (Exception exc) {
-            sf.delete();
-            System.out.println(data);
-        }
-        return kc;
+        return Files.readString(file.toPath(), StandardCharsets.UTF_8).trim();
     }
 
-    public static void setScanKBToFile(int kb) throws IOException {
-
-        File f = new File(Minecraft.getInstance().gameDirectory.getAbsolutePath() + "/.aaxconfig");
-        if (!f.exists()) {
-            f.mkdir();
-        }
-        if (!f.isDirectory()) {
-            f.delete();
-            f.mkdir();
-        }
-        File sf = new File(f.getAbsolutePath() + "/scankb.bin");
-        if (sf.exists()) sf.delete();
-        sf.createNewFile();
-        FileWriter fw = new FileWriter(sf);
-        fw.write(kb + "\n");
-        fw.flush();
-        fw.close();
-    }
-
-    public static void setRemoveKBToFile(int kb) throws IOException {
-        File f = new File(Minecraft.getInstance().gameDirectory.getAbsolutePath() + "/.aaxconfig");
-        if (!f.exists()) {
-            f.mkdir();
-        }
-        if (!f.isDirectory()) {
-            f.delete();
-            f.mkdir();
-        }
-        File sf = new File(f.getAbsolutePath() + "/rmkb.bin");
-        if (sf.exists()) sf.delete();
-        sf.createNewFile();
-        FileWriter fw = new FileWriter(sf);
-        fw.write(kb + "\n");
-        fw.flush();
-        fw.close();
-    }
-
-    public static int getMenuKBFromFile() throws IOException {
-        int kc = org.lwjgl.glfw.GLFW.GLFW_KEY_O;
-        File f = new File(Minecraft.getInstance().gameDirectory.getAbsolutePath() + "/.aaxconfig");
-        if (!f.exists()) f.mkdir();
-        if (!f.isDirectory()) { f.delete(); f.mkdir(); }
-        File sf = new File(f.getAbsolutePath() + "/menukb.bin");
-        if (!sf.exists()) {
-            sf.createNewFile();
-            FileWriter fw = new FileWriter(sf);
-            fw.write(kc + "\n");
-            fw.flush();
-            fw.close();
-        }
-        StringBuilder data = new StringBuilder();
-        Scanner s = new Scanner(sf);
-        while (s.hasNext()) data.append(s.nextLine());
-        s.close();
-        try { kc = Integer.parseInt(data.toString()); } 
-        catch (Exception exc) { sf.delete(); }
-        return kc;
-    }
-
-    public static void setMenuKBToFile(int kb) throws IOException {
-        File f = new File(Minecraft.getInstance().gameDirectory.getAbsolutePath() + "/.aaxconfig");
-        if (!f.exists()) f.mkdir();
-        if (!f.isDirectory()) { f.delete(); f.mkdir(); }
-        File sf = new File(f.getAbsolutePath() + "/menukb.bin");
-        if (sf.exists()) sf.delete();
-        sf.createNewFile();
-        FileWriter fw = new FileWriter(sf);
-        fw.write(kb + "\n");
-        fw.flush();
-        fw.close();
-    }
-
-    public static int getRadiusFromFile() throws IOException {
-        int rad = 16;
-        File f = new File(Minecraft.getInstance().gameDirectory.getAbsolutePath() + "/.aaxconfig");
-        if (!f.exists()) {
-            f.mkdir();
-        }
-        if (!f.isDirectory()) {
-            f.delete();
-            f.mkdir();
-        }
-        File sf = new File(f.getAbsolutePath() + "/radius.bin");
-        if (!sf.exists()) {
-            sf.createNewFile();
-            FileWriter fw = new FileWriter(sf);
-            fw.write(rad + "\n");
-            fw.flush();
-            fw.close();
-        }
-        StringBuilder data = new StringBuilder();
-        Scanner s = new Scanner(sf);
-        while (s.hasNext()) {
-            data.append(s.nextLine());
-        }
-        s.close();
-        try {
-            rad = Integer.parseInt(data.toString());
-        } catch (Exception exc) {
-            sf.delete();
-            System.out.println(data);
-        }
-        return rad;
-    }
-
-    public static void setRadiusToFile(int rad) throws IOException {
-        File f = new File(Minecraft.getInstance().gameDirectory.getAbsolutePath() + "/.aaxconfig");
-        if (!f.exists()) {
-            f.mkdir();
-        }
-        if (!f.isDirectory()) {
-            f.delete();
-            f.mkdir();
-        }
-        File sf = new File(f.getAbsolutePath() + "/radius.bin");
-        if (sf.exists()) sf.delete();
-        sf.createNewFile();
-        FileWriter fw = new FileWriter(sf);
-        fw.write(rad + "\n");
-        fw.flush();
-        fw.close();
-    }
-
-    public static long getDelayFromFile() throws IOException {
-        long delay = 10;
-        File f = new File(Minecraft.getInstance().gameDirectory.getAbsolutePath() + "/.aaxconfig");
-        if (!f.exists()) f.mkdir();
-        File sf = new File(f.getAbsolutePath() + "/delay.bin");
-        if (!sf.exists()) {
-            sf.createNewFile();
-            FileWriter fw = new FileWriter(sf);
-            fw.write(delay + "\n");
-            fw.close();
-        } else {
-            Scanner s = new Scanner(sf);
-            if (s.hasNext()) delay = Long.parseLong(s.nextLine().trim());
-            s.close();
-        }
-        return delay;
-    }
-
-    public static void setDelayToFile(long delay) throws IOException {
-        File f = new File(Minecraft.getInstance().gameDirectory.getAbsolutePath() + "/.aaxconfig");
-        if (!f.exists()) f.mkdir();
-        File sf = new File(f.getAbsolutePath() + "/delay.bin");
-        if (sf.exists()) sf.delete();
-        sf.createNewFile();
-        FileWriter fw = new FileWriter(sf);
-        fw.write(delay + "\n");
-        fw.close();
-    }
-
-    public static boolean getBooleanFromFile(String filename, boolean def) throws IOException {
-        boolean val = def;
-        File f = new File(Minecraft.getInstance().gameDirectory.getAbsolutePath() + "/.aaxconfig");
-        if (!f.exists()) f.mkdir();
-        File sf = new File(f.getAbsolutePath() + "/" + filename);
-        if (!sf.exists()) {
-            sf.createNewFile();
-            FileWriter fw = new FileWriter(sf);
-            fw.write(val + "\n");
-            fw.close();
-        } else {
-            Scanner s = new Scanner(sf);
-            if (s.hasNext()) val = Boolean.parseBoolean(s.nextLine().trim());
-            s.close();
-        }
-        return val;
+    private static void writeValue(String filename, String value) throws IOException {
+        File file = new File(getConfigDir(), filename);
+        Files.writeString(file.toPath(), value + "\n", StandardCharsets.UTF_8);
     }
 
     public static int getIntFromFile(String filename, int def) throws IOException {
-        int val = def;
-        File f = new File(Minecraft.getInstance().gameDirectory.getAbsolutePath() + "/.aaxconfig");
-        if (!f.exists()) f.mkdir();
-        File sf = new File(f.getAbsolutePath() + "/" + filename);
-        if (!sf.exists()) {
-            sf.createNewFile();
-            FileWriter fw = new FileWriter(sf);
-            fw.write(val + "\n");
-            fw.close();
-        } else {
-            Scanner s = new Scanner(sf);
-            if (s.hasNext()) val = Integer.parseInt(s.nextLine().trim());
-            s.close();
+        String raw = readOrCreate(filename, Integer.toString(def));
+        try {
+            return Integer.parseInt(raw);
+        } catch (NumberFormatException e) {
+            writeValue(filename, Integer.toString(def));
+            return def;
         }
-        return val;
     }
 
     public static void setIntToFile(String filename, int val) throws IOException {
-        File f = new File(Minecraft.getInstance().gameDirectory.getAbsolutePath() + "/.aaxconfig");
-        if (!f.exists()) f.mkdir();
-        File sf = new File(f.getAbsolutePath() + "/" + filename);
-        if (sf.exists()) sf.delete();
-        sf.createNewFile();
-        FileWriter fw = new FileWriter(sf);
-        fw.write(val + "\n");
-        fw.close();
+        writeValue(filename, Integer.toString(val));
+    }
+
+    public static long getLongFromFile(String filename, long def) throws IOException {
+        String raw = readOrCreate(filename, Long.toString(def));
+        try {
+            return Long.parseLong(raw);
+        } catch (NumberFormatException e) {
+            writeValue(filename, Long.toString(def));
+            return def;
+        }
+    }
+
+    public static void setLongToFile(String filename, long val) throws IOException {
+        writeValue(filename, Long.toString(val));
+    }
+
+    public static boolean getBooleanFromFile(String filename, boolean def) throws IOException {
+        String raw = readOrCreate(filename, Boolean.toString(def));
+        if (!"true".equalsIgnoreCase(raw) && !"false".equalsIgnoreCase(raw)) {
+            writeValue(filename, Boolean.toString(def));
+            return def;
+        }
+        return Boolean.parseBoolean(raw);
     }
 
     public static void setBooleanToFile(String filename, boolean val) throws IOException {
-        File f = new File(Minecraft.getInstance().gameDirectory.getAbsolutePath() + "/.aaxconfig");
-        if (!f.exists()) f.mkdir();
-        File sf = new File(f.getAbsolutePath() + "/" + filename);
-        if (sf.exists()) sf.delete();
-        sf.createNewFile();
-        FileWriter fw = new FileWriter(sf);
-        fw.write(val + "\n");
-        fw.close();
+        writeValue(filename, Boolean.toString(val));
+    }
+
+    public static String getStringFromFile(String filename, String def) throws IOException {
+        String raw = readOrCreate(filename, def);
+        return raw.isEmpty() ? def : raw;
+    }
+
+    public static void setStringToFile(String filename, String val) throws IOException {
+        writeValue(filename, val);
+    }
+
+    public static int getScanKBFromFile() throws IOException {
+        return getIntFromFile("scankb.bin", InputConstants.KEY_G);
+    }
+
+    public static void setScanKBToFile(int kb) throws IOException {
+        setIntToFile("scankb.bin", kb);
+    }
+
+    public static int getRemoveKBFromFile() throws IOException {
+        return getIntFromFile("rmkb.bin", InputConstants.KEY_V);
+    }
+
+    public static void setRemoveKBToFile(int kb) throws IOException {
+        setIntToFile("rmkb.bin", kb);
+    }
+
+    public static int getMenuKBFromFile() throws IOException {
+        return getIntFromFile("menukb.bin", InputConstants.KEY_O);
+    }
+
+    public static void setMenuKBToFile(int kb) throws IOException {
+        setIntToFile("menukb.bin", kb);
+    }
+
+    public static int getRadiusFromFile() throws IOException {
+        return getIntFromFile("radius.bin", 5);
+    }
+
+    public static void setRadiusToFile(int rad) throws IOException {
+        setIntToFile("radius.bin", rad);
+    }
+
+    public static long getDelayFromFile() throws IOException {
+        return getLongFromFile("delay.bin", 10);
+    }
+
+    public static void setDelayToFile(long delay) throws IOException {
+        setLongToFile("delay.bin", delay);
     }
 }
-
-
-
-

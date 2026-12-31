@@ -1,6 +1,5 @@
 package me.constantindev.antiantixray.GUI;
 
-import me.constantindev.antiantixray.Etc.Config;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.toasts.SystemToast;
 import net.minecraft.network.chat.Component;
@@ -8,34 +7,37 @@ import net.minecraft.network.chat.Component;
 public class ProgressBar {
 
     public boolean done = false;
-    public int progress = 1;
-    public double todo;
+    public int progress = 0;
+    public int todo;
     private String lastText = "";
-    
-    public ProgressBar(int rad) {
-        this.todo = Math.pow(rad * 2 + 1, 3);
+
+    private static final SystemToast.SystemToastId TOAST_ID = new SystemToast.SystemToastId(10000L);
+
+    public ProgressBar(int totalBlocks) {
+        this.todo = Math.max(1, totalBlocks);
     }
 
-    private static final SystemToast.SystemToastId TOAST_ID = new SystemToast.SystemToastId(10000L); // 10s default
-
     private static double round(double value) {
-        int scale = (int) Math.pow(10, 2);
-        return (double) Math.round(value * scale) / scale;
+        return Math.round(value * 100.0) / 100.0;
     }
 
     public void updateDisplay() {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.gui == null) return;
         if (done) {
-            SystemToast.forceHide(Minecraft.getInstance().getToastManager(), TOAST_ID);
+            SystemToast.forceHide(mc.gui.toastManager(), TOAST_ID);
         } else {
-            String text = round((progress / todo) * 100) + "%";
+            double pct = Math.min(100.0, round(((double) progress / todo) * 100.0));
+            String text = pct + "% (" + progress + "/" + todo + ")";
             if (!text.equals(lastText)) {
                 lastText = text;
-                SystemToast.addOrUpdate(Minecraft.getInstance().getToastManager(), TOAST_ID, Component.literal("Refreshing blocks..."), Component.literal(text));
+                SystemToast.addOrUpdate(
+                        mc.gui.toastManager(),
+                        TOAST_ID,
+                        Component.literal("Refreshing blocks..."),
+                        Component.literal(text)
+                );
             }
         }
     }
 }
-
-
-
-
